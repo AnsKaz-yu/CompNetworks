@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\begin{tabular}{|c|ccccc|ccccc|}
+\hline
+условие & \multicolumn{5}{c|}{Go-Back-N} & \multicolumn{5}{c|}{Selective Repeat} \\
+\hline
+ & $k$ & $t$, \text{с} & \text{прыжков} & \text{перестроек} & $k$ & $t$, \text{с} & \text{прыжков} & \text{перестроек} \\
+\hline\hline
+без обрыва & 1.25 & 82.2 & 1 & 0.0 & 1.12 & 82.5 & 1 & 0.0 \\
+\hline
+обрыв при t = 20 c & 2.37 & 188.4 & 5 & 1.0 & 2.26 & 223.6 & 5 & 1.0 \\
+\hline
+обрыв при t = 40 c & 2.12 & 164.8 & 5 & 1.0 & 1.90 & 170.8 & 5 & 1.0 \\
+\hline
+обрыв при t = 60 c & 1.70 & 130.2 & 5 & 1.0 & 1.60 & 147.4 & 5 & 1.0 \\
+\hline
+\end{tabular}
+\caption{Передача при стохастическом обрыве канала связи (кольцо, n = 6)}
+\label{tab:breaks}
+\end{table}
