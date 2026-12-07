@@ -1,0 +1,168 @@
+%%
+%% compnet.sty -- оформление отчётов по курсу «Компьютерные сети»
+%% Санкт-Петербургский политехнический университет Петра Великого
+%%
+%% Пакет задаёт титульную страницу, колонтитулы, нумерацию и подписи
+%% рисунков и таблиц в стиле приведённых образцов отчётов.
+%%
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{compnet}[2026/12/07 Оформление отчётов по компьютерным сетям]
+
+% ---------------------------------------------------------------- шрифты
+% Шрифт подбирается движком: для XeLaTeX/LuaLaTeX этоTU, для pdfLaTeX -- T2A.
+\RequirePackage{ifxetex}
+\RequirePackage{ifluatex}
+\ifnum0\ifxetex1\fi\ifluatex1\fi>0 %
+  \RequirePackage{fontspec}
+  \defaultfontfeatures{Ligatures=TeX}
+  \setmainfont{Liberation Serif}[BoldFont=Liberation Serif Bold,
+                                 ItalicFont=Liberation Serif Italic]
+  \setmonofont{Liberation Mono}
+\else
+  \RequirePackage[T2A]{fontenc}
+  \RequirePackage[utf8]{inputenc}
+\fi
+\RequirePackage[russian]{babel}
+
+% ---------------------------------------------------------------- поля
+\RequirePackage[a4paper,top=2cm,bottom=2cm,left=3cm,right=1.5cm,
+                footskip=0.8cm,headheight=14pt,headsep=16pt]{geometry}
+
+% ---------------------------------------------------------------- служебное
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{graphicx}
+\RequirePackage{array}
+\RequirePackage{booktabs}
+\RequirePackage{multirow}
+\RequirePackage{caption}
+\RequirePackage{fancyhdr}
+\RequirePackage{enumitem}
+\RequirePackage{hyphenat}
+\RequirePackage[hypertexnames=false,colorlinks=true,
+                linkcolor=black,citecolor=black,urlcolor=magenta,
+                filecolor=magenta]{hyperref}
+
+% ---------------------------------------------------------------- колонтитулы
+% Чётные страницы: слева номер страницы, справа раздел.
+% Нечётные:        слева раздел, справа номер страницы.
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead[LE,RO]{\thepage}
+\fancyhead[RE,LO]{\textit{\MakeUppercase{\nouppercase{\leftmark}}}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% В колонтитуле раздел даётся без точки после номера: «2   ТЕОРИЯ»
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\hspace{1em}#1}{}}
+\renewcommand{\subsectionmark}[1]{\markboth{\thesubsection\hspace{1em}#1}{}}
+
+% ---------------------------------------------------------------- заголовки
+\RequirePackage{titlesec}
+\titleformat{\section}{\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{3.5ex plus 1ex minus .2ex}{2.3ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+
+% ---------------------------------------------------------------- подписи
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\captionsetup[figure]{name=Рис., position=below,
+                      justification=centered, singlelinecheck=false,
+                      skip=8pt}
+\captionsetup[table]{name=Таблица, position=below,
+                     justification=raggedright, singlelinecheck=false,
+                     skip=6pt}
+\renewcommand{\listfigurename}{Список иллюстраций}
+\renewcommand{\listtablename}{Список таблиц}
+\renewcommand{\contentsname}{Содержание}
+
+% ---------------------------------------------------------------- врезка кода
+% Листинги набираются только латиницей: русские пояснения выносятся в текст,
+% иначе listings подставляет шрифт CT1 без кириллических глифов.
+\RequirePackage{listings}
+\lstdefinestyle{code}{%
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape,
+  stringstyle=\ttfamily,
+  numbers=left,
+  numberstyle=\scriptsize,
+  numbersep=6pt,
+  frame=single,
+  framerule=0.2pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=1.6em,
+  aboveskip=8pt,
+  belowskip=8pt,
+  language=Python,
+}
+\lstset{style=code}
+
+% ---------------------------------------------------------------- титульная страница
+\newcommand{\university}{Санкт-Петербургский политехнический университет
+  Петра Великого}
+\newcommand{\institute}{Физико-механический институт}
+\newcommand{\school}{Высшая школа прикладной математики и вычислительной
+  физики}
+
+\newcommand{\course}{Компьютерные сети}
+
+% \reportcover{номер работы}{название}{студент}{группа}{преподаватель}{год}
+\newcommand{\reportcover}[6]{%
+  \begin{titlepage}
+    \centering
+    {\large\MakeUppercase{\university}\par}
+    \vspace{0.8em}
+    {\large\MakeUppercase{\institute}\par}
+    \vspace{0.8em}
+    {\large\MakeUppercase{\school}\par}
+
+    \vspace{6em}
+    {\Large\bfseries \course\par}
+    \vspace{0.4em}
+    {\Large\bfseries Отчёт по лабораторной работе №#1\par}
+    \vspace{0.4em}
+    {\Large\bfseries «#2»\par}
+
+    \vfill
+    \begin{flushleft}
+      \hspace{7.5cm}%
+      \begin{minipage}{7cm}
+        \large Выполнил:\par
+        \vspace{0.3em}
+        \large Студент: #3\par
+        \large Группа: #4\par
+        \vspace{0.8em}
+        \large Принял:\par
+        \vspace{0.3em}
+        \large к.\ ф.-м.\ н., доцент\par
+        \large #5\par
+      \end{minipage}
+    \end{flushleft}
+
+    \vfill
+    {\large #6\ г.\par}
+  \end{titlepage}
+  \setcounter{page}{2}%
+}
+
+% Содержание и список иллюстраций на одной странице -- как в образцах
+\newcommand{\tableofcontentswithfigures}{%
+  \thispagestyle{fancy}%
+  \markboth{}{}%
+  {\hypersetup{linkcolor=black}\tableofcontents}%
+  \vspace{1em}
+  \listoffigures
+  \clearpage
+}
+
+\endinput

@@ -34,7 +34,9 @@ def sliding_window_figure():
     ax.axis("off")
 
     n = 20
-    send_base, next_seq, window = 4, 9, 5
+    # все четыре зоны видимы: подтверждённые, отправленные но не подтверждённые,
+    # которые можно отправить, и которые отправить нельзя
+    send_base, next_seq, window = 4, 8, 6
 
     for i in range(n):
         if i < send_base:
@@ -78,6 +80,13 @@ def sliding_window_figure():
 # Рис. 2, 3. Диаграммы обмена по журналу событий
 # ---------------------------------------------------------------------------
 RECEIVER_ACTIONS = ("deliver", "flush", "buffer", "discard", "duplicate")
+
+# События приёмника, которые порождены приходом пакета. Внутреннее событие
+# «flush» (извлечение из буфера) приходом не порождено и рисуется отдельно.
+ARRIVAL_ACTIONS = {
+    "GBN": ("deliver", "discard"),
+    "SRP": ("deliver", "buffer", "duplicate"),
+}
 
 ARRIVAL_TEXT = {
     "deliver": "принят по порядку, ACK",
@@ -138,38 +147,59 @@ def _pick_run(protocol, window_size=4, max_number=8, p=0.35, attempts=800):
     return best[1]
 
 
-def _match_sends_with_arrivals(events):
+def _match_sends_with_arrivals(events, protocol, propagation=None):
     """
     Сопоставить каждую передачу пакета с реакцией приёмника на неё.
 
-    Одна и та же пара (seq, number) может встречаться несколько раз (сегмент
-    передавался повторно и каждый раз доходил), поэтому реакции расходуются
-    по очереди в порядке журнала.
+    Сопоставление выполняется по времени: приёмник регистрирует приход пакета
+    ровно через время передачи и задержку распространения после его передачи.
+    Сопоставление по порядку номеров было бы неверным, когда один и тот же
+    сегмент передавался несколько раз или когда часть пакетов терялась.
+
+    События «flush» (извлечение сегмента из буфера) приходом пакета не поро-
+    ждены: они возвращаются отдельными строками в хронологическом порядке.
     """
-    pending = {}
-    for event in events:
-        if event["actor"] == "receiver" and event["action"] in RECEIVER_ACTIONS:
-            pending.setdefault(event["number"], []).append(event)
+    if propagation is None:
+        propagation = arq.Simulation.TAU + arq.Simulation.PROPAGATION
+    arrivals = [e for e in events
+                if e["actor"] == "receiver"
+                and e["action"] in ARRIVAL_ACTIONS[protocol]]
+    used = set()
 
     rows = []
     for event in events:
-        if event["actor"] != "sender" or event["action"] != "send":
-            continue
-        queue = pending.get(event["number"])
-        arrival = queue.pop(0) if queue else None
-        rows.append({
-            "number": event["number"],
-            "seq": event["seq"],
-            "time": event["time"],
-            "lost": arrival is None,
-            "arrival": arrival["action"] if arrival else None,
-        })
+        if event["actor"] == "sender" and event["action"] == "send":
+            arrival = None
+            for i, candidate in enumerate(arrivals):
+                if i in used:
+                    continue
+                if abs(candidate["time"] - (event["time"] + propagation)) < 1e-9:
+                    arrival = candidate
+                    used.add(i)
+                    break
+            rows.append({
+                "kind": "send",
+                "number": event["number"],
+                "seq": event["seq"],
+                "time": event["time"],
+                "lost": arrival is None,
+                "arrival": arrival["action"] if arrival else None,
+            })
+        elif event["actor"] == "receiver" and event["action"] == "flush":
+            rows.append({
+                "kind": "flush",
+                "number": event["number"],
+                "seq": event["seq"],
+                "time": event["time"],
+                "lost": False,
+                "arrival": "flush",
+            })
     return rows
 
 
 def sequence_diagram(protocol, filename, window_size=4, max_number=8):
     stats = _pick_run(protocol, window_size, max_number)
-    rows = _match_sends_with_arrivals(stats["logger"].events)
+    rows = _match_sends_with_arrivals(stats["logger"].events, protocol)
 
     fig, ax = plt.subplots(figsize=(8.6, 0.5 * len(rows) + 1.6))
     ax.set_xlim(-1.6, 12.6)
@@ -186,6 +216,16 @@ def sequence_diagram(protocol, filename, window_size=4, max_number=8):
 
     for i, row in enumerate(rows):
         y = len(rows) - 1 - i
+
+        if row["kind"] == "flush":
+            # сегмент извлечён из буфера: пакет по каналу не приходил
+            ax.plot(right, y, marker="o", color=ARRIVAL_COLOR["flush"],
+                    markersize=4)
+            ax.text(right + 0.3, y,
+                    f"pkt {row['number']}: {ARRIVAL_TEXT['flush']}",
+                    color=ARRIVAL_COLOR["flush"], fontsize=8.5, va="center")
+            continue
+
         ax.text(left - 0.25, y, f"pkt {row['number']} (seq {row['seq']})",
                 ha="right", va="center", fontsize=8.5)
 
